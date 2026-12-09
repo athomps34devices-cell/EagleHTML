@@ -4,6 +4,7 @@
 #include "node.h"
 #include "parser.h"
 #include "tokenizer.h"
+#include "dom.h"
 
 #define EAGLEHTML_VERSION_MAJOR 1
 #define EAGLEHTML_VERSION_MINOR 0

@@ -12,6 +12,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 add_library(EagleHTML STATIC
     src/eaglehtml.c
     src/node.c
+    src/dom.c
     src/parser.c
     src/tokenizer.c
 )

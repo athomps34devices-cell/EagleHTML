@@ -1,22 +1,22 @@
 #include <eaglehtml/node.h>
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 
-static char *copy_string(const char *source) {
-    if (!source) {
+static char *eh_string_duplicate(const char *string) {
+    if (!string) {
         return NULL;
     }
 
-    size_t length = strlen(source);
+    size_t length = strlen(string);
     char *copy = malloc(length + 1);
 
     if (!copy) {
         return NULL;
     }
 
-    memcpy(copy, source, length + 1);
+    memcpy(copy, string, length + 1);
     return copy;
 }
 
@@ -48,7 +48,7 @@ eh_node_t *eh_node_create(eh_node_type_t type, const char *name) {
     node->type = type;
 
     if (name) {
-        node->name = copy_string(name);
+        node->name = eh_string_duplicate(name);
 
         if (!node->name) {
             free(node);
@@ -68,9 +68,6 @@ void eh_node_destroy(eh_node_t *node) {
 
     while (child) {
         eh_node_t *next = child->next_sibling;
-        child->parent = NULL;
-        child->next_sibling = NULL;
-        child->previous_sibling = NULL;
         eh_node_destroy(child);
         child = next;
     }
@@ -97,7 +94,9 @@ int eh_node_append_child(eh_node_t *parent, eh_node_t *child) {
         return -1;
     }
 
-    for (eh_node_t *ancestor = parent; ancestor; ancestor = ancestor->parent) {
+    for (eh_node_t *ancestor = parent;
+         ancestor;
+         ancestor = ancestor->parent) {
         if (ancestor == child) {
             return -1;
         }
@@ -143,13 +142,13 @@ int eh_node_remove_child(eh_node_t *parent, eh_node_t *child) {
 }
 
 int eh_node_set_text(eh_node_t *node, const char *text) {
-    if (!node || !text) {
+    if (!node) {
         return -1;
     }
 
-    char *copy = copy_string(text);
+    char *copy = text ? eh_string_duplicate(text) : NULL;
 
-    if (!copy) {
+    if (text && !copy) {
         return -1;
     }
 
@@ -164,7 +163,7 @@ int eh_node_set_attribute(
     const char *name,
     const char *value
 ) {
-    if (!node || node->type != EH_NODE_ELEMENT || !name || !value) {
+    if (!node || !name || !*name || !value) {
         return -1;
     }
 
@@ -172,7 +171,7 @@ int eh_node_set_attribute(
          attribute;
          attribute = attribute->next) {
         if (equal_ignore_case(attribute->name, name)) {
-            char *copy = copy_string(value);
+            char *copy = eh_string_duplicate(value);
 
             if (!copy) {
                 return -1;
@@ -191,8 +190,8 @@ int eh_node_set_attribute(
         return -1;
     }
 
-    attribute->name = copy_string(name);
-    attribute->value = copy_string(value);
+    attribute->name = eh_string_duplicate(name);
+    attribute->value = eh_string_duplicate(value);
 
     if (!attribute->name || !attribute->value) {
         free(attribute->name);
@@ -201,17 +200,8 @@ int eh_node_set_attribute(
         return -1;
     }
 
-    if (!node->attributes) {
-        node->attributes = attribute;
-    } else {
-        eh_attribute_t *last = node->attributes;
-
-        while (last->next) {
-            last = last->next;
-        }
-
-        last->next = attribute;
-    }
+    attribute->next = node->attributes;
+    node->attributes = attribute;
 
     return 0;
 }
@@ -240,12 +230,12 @@ eh_node_t *eh_node_find_first(const eh_node_t *node, const char *name) {
         return NULL;
     }
 
-    for (eh_node_t *child = node->first_child;
+    for (const eh_node_t *child = node->first_child;
          child;
          child = child->next_sibling) {
         if (child->type == EH_NODE_ELEMENT &&
             equal_ignore_case(child->name, name)) {
-            return child;
+            return (eh_node_t *)child;
         }
 
         eh_node_t *found = eh_node_find_first(child, name);

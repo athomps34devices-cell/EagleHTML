@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 static int failures = 0;
 
@@ -12,6 +13,70 @@ static void check(int condition, const char *name) {
         printf("[FAIL] %s\n", name);
         failures++;
     }
+}
+
+static void test_dom_queries(void) {
+    eh_parse_result_t result;
+
+    eh_node_t *document = eh_parse_string(
+        "<html><body>"
+        "<div id=\"main\" class=\"container primary\">"
+        "<p class=\"text\">Hello <b>world</b>!</p>"
+        "<p class=\"text\">Second paragraph</p>"
+        "</div>"
+        "</body></html>",
+        &result
+    );
+
+    check(document != NULL, "DOM query document parsing");
+
+    if (!document) {
+        return;
+    }
+
+    eh_node_t *main_node =
+        eh_node_get_element_by_id(document, "main");
+
+    check(main_node != NULL, "Element lookup by ID");
+
+    check(
+        main_node && strcmp(main_node->name, "div") == 0,
+        "Correct ID lookup result"
+    );
+
+    eh_node_t *paragraphs[4];
+
+    size_t paragraph_count = eh_node_get_elements_by_tag_name(
+        document,
+        "p",
+        paragraphs,
+        4
+    );
+
+    check(paragraph_count == 2, "Elements lookup by tag name");
+
+    eh_node_t *text_nodes[4];
+
+    size_t text_count = eh_node_get_elements_by_class_name(
+        document,
+        "text",
+        text_nodes,
+        4
+    );
+
+    check(text_count == 2, "Elements lookup by class name");
+
+    char *text = eh_node_get_text_content(main_node);
+
+    check(text != NULL, "Text content extraction");
+
+    check(
+        text && strcmp(text, "Hello world!Second paragraph") == 0,
+        "Correct text content"
+    );
+
+    free(text);
+    eh_node_destroy(document);
 }
 
 int main(void) {
@@ -59,23 +124,27 @@ int main(void) {
     check(paragraph != NULL, "Paragraph element");
 
     check(
+        html_node &&
         strcmp(eh_node_get_attribute(html_node, "LANG"), "en") == 0,
         "Case-insensitive attribute lookup"
     );
 
     check(
+        heading &&
         strcmp(eh_node_get_attribute(heading, "id"), "title") == 0,
         "Attribute lookup"
     );
 
     check(
-        heading->first_child != NULL &&
+        heading &&
+        heading->first_child &&
         strcmp(heading->first_child->text, "Hello & welcome") == 0,
         "HTML entity decoding"
     );
 
     check(
-        paragraph->first_child != NULL &&
+        paragraph &&
+        paragraph->first_child &&
         strcmp(
             paragraph->first_child->text,
             "EagleOS is running."
@@ -83,10 +152,7 @@ int main(void) {
         "Text content"
     );
 
-    check(
-        result.node_count >= 10,
-        "Node counting"
-    );
+    check(result.node_count >= 10, "Node counting");
 
     eh_node_destroy(document);
 
@@ -95,12 +161,11 @@ int main(void) {
         &result
     );
 
-    check(
-        malformed != NULL,
-        "Malformed HTML recovery"
-    );
+    check(malformed != NULL, "Malformed HTML recovery");
 
     eh_node_destroy(malformed);
+
+    test_dom_queries();
 
     printf("\nFailures: %d\n", failures);
 
