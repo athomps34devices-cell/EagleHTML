@@ -79,6 +79,81 @@ static void test_dom_queries(void) {
     eh_node_destroy(document);
 }
 
+static void test_serialization(void) {
+    eh_node_t *document = eh_node_create(EH_NODE_DOCUMENT, NULL);
+    eh_node_t *doctype = eh_node_create(EH_NODE_DOCTYPE, "html");
+    eh_node_t *html = eh_node_create(EH_NODE_ELEMENT, "html");
+    eh_node_t *body = eh_node_create(EH_NODE_ELEMENT, "body");
+    eh_node_t *div = eh_node_create(EH_NODE_ELEMENT, "div");
+    eh_node_t *text = eh_node_create(EH_NODE_TEXT, NULL);
+    eh_node_t *comment = eh_node_create(EH_NODE_COMMENT, NULL);
+    eh_node_t *br = eh_node_create(EH_NODE_ELEMENT, "br");
+
+    check(
+        document && doctype && html && body &&
+        div && text && comment && br,
+        "Serialization node creation"
+    );
+
+    if (!document || !doctype || !html || !body ||
+        !div || !text || !comment || !br) {
+        eh_node_destroy(document);
+        eh_node_destroy(doctype);
+        eh_node_destroy(html);
+        eh_node_destroy(body);
+        eh_node_destroy(div);
+        eh_node_destroy(text);
+        eh_node_destroy(comment);
+        eh_node_destroy(br);
+        return;
+    }
+
+    eh_node_set_attribute(html, "lang", "en");
+    eh_node_set_attribute(div, "id", "main");
+    eh_node_set_attribute(div, "title", "A & \"B\"");
+
+    eh_node_set_text(text, "Hello & <world>");
+    eh_node_set_text(comment, " Test comment ");
+
+    eh_node_append_child(document, doctype);
+    eh_node_append_child(document, html);
+    eh_node_append_child(html, body);
+    eh_node_append_child(body, div);
+    eh_node_append_child(div, text);
+    eh_node_append_child(body, br);
+    eh_node_append_child(body, comment);
+
+    char *serialized = eh_node_to_html(document);
+
+    check(serialized != NULL, "HTML serialization");
+
+    check(
+        serialized &&
+        strcmp(
+            serialized,
+            "<!DOCTYPE html>"
+            "<html lang=\"en\">"
+            "<body>"
+            "<div title=\"A &amp; &quot;B&quot;\" id=\"main\">"
+            "Hello &amp; &lt;world&gt;"
+            "</div>"
+            "<br>"
+            "<!-- Test comment -->"
+            "</body>"
+            "</html>"
+        ) == 0,
+        "Correct serialized HTML"
+    );
+
+    free(serialized);
+    eh_node_destroy(document);
+
+    check(
+        eh_node_to_html(NULL) == NULL,
+        "NULL serialization handling"
+    );
+}
+
 int main(void) {
     const char *html =
         "<!DOCTYPE html>"
@@ -166,6 +241,7 @@ int main(void) {
     eh_node_destroy(malformed);
 
     test_dom_queries();
+    test_serialization();
 
     printf("\nFailures: %d\n", failures);
 
