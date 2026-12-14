@@ -13,7 +13,7 @@ int main(void) {
     eh_node_t *c = eh_node_create(EH_NODE_ELEMENT, "c");
     int failed = 0;
     if (!root || !a || !b || !c) return 2;
-    if (!eh_node_append_child(root,a) || !eh_node_append_child(root,c)) failed = 1;
+    if (eh_node_append_child(root,a) != 0 || eh_node_append_child(root,c) != 0) failed = 1;
     if (!eh_node_insert_before(root,c,b)) failed = 1;
     if (root->first_child != a || a->next_sibling != b || b->next_sibling != c) failed = 1;
     visited = 0;
