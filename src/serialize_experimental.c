@@ -59,11 +59,14 @@ static void serialize(builder_t *b, const eh_node_t *n) {
     case EH_NODE_COMMENT: {
         const char *p = n->text ? n->text : "";
         append(b,"<!--");
-        while (*p) {
-            if (p[0]=='-' && p[1]=='-') { append(b,"- -"); p+=2; }
-            else { append_n(b,p,1); ++p; }
+        {
+            size_t length = strlen(p);
+            while (*p) {
+                if (p[0]=='-' && p[1]=='-') { append(b,"- -"); p+=2; }
+                else { append_n(b,p,1); ++p; }
+            }
+            if (length && p[-1] == '-') append(b," ");
         }
-        if (*p == '-') append(b," ");
         append(b,"-->");
         break;
     }
