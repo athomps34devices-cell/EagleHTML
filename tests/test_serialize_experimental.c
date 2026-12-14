@@ -22,11 +22,14 @@ int main(void) {
     eh_node_t *text = eh_node_create(EH_NODE_TEXT, NULL);
     eh_node_t *br = eh_node_create(EH_NODE_ELEMENT, "br");
     eh_node_t *script = eh_node_create(EH_NODE_ELEMENT, "script");
+    eh_node_t *script_text = eh_node_create(EH_NODE_TEXT, NULL);
     eh_node_t *style = eh_node_create(EH_NODE_ELEMENT, "style");
+    eh_node_t *style_text = eh_node_create(EH_NODE_TEXT, NULL);
     eh_node_t *comment = eh_node_create(EH_NODE_COMMENT, NULL);
     eh_node_t *empty = eh_node_create(EH_NODE_ELEMENT, "empty");
 
-    if (!doc || !div || !text || !br || !script || !style || !comment || !empty)
+    if (!doc || !div || !text || !br || !script || !script_text || !style ||
+        !style_text || !comment || !empty)
         return 2;
 
     eh_node_set_attribute(div, "title", "A & \"B\" <C>");
@@ -38,8 +41,10 @@ int main(void) {
         "<div title=\"A &amp; &quot;B&quot; &lt;C&gt;\">Tom &amp; Jerry &lt;3 &gt; 2</div><br>",
         "text and attribute escaping");
 
-    eh_node_set_text(script, "if (a < b && c > d) x = \"ok\";");
-    eh_node_set_text(style, "a > b { content: \"<x>\"; }");
+    eh_node_set_text(script_text, "if (a < b && c > d) x = \"ok\";");
+    eh_node_append_child(script, script_text);
+    eh_node_set_text(style_text, "a > b { content: \"<x>\"; }");
+    eh_node_append_child(style, style_text);
     check_html(script, "<script>if (a < b && c > d) x = \"ok\";</script>",
         "script raw text");
     check_html(style, "<style>a > b { content: \"<x>\"; }</style>",
