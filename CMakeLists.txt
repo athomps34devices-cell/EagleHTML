@@ -16,6 +16,7 @@ add_library(EagleHTML STATIC
     src/parser.c
     src/tokenizer.c
     src/serialize.c
+    src/clone.c
 )
 
 target_include_directories(EagleHTML

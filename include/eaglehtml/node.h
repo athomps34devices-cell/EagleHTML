@@ -31,6 +31,7 @@ typedef struct eh_node {
 
 eh_node_t *eh_node_create(eh_node_type_t type, const char *name);
 void eh_node_destroy(eh_node_t *node);
+eh_node_t *eh_node_clone(const eh_node_t *node);
 
 int eh_node_append_child(eh_node_t *parent, eh_node_t *child);
 int eh_node_remove_child(eh_node_t *parent, eh_node_t *child);

@@ -154,6 +154,84 @@ static void test_serialization(void) {
     );
 }
 
+static void test_cloning(void) {
+    eh_node_t *root = eh_node_create(EH_NODE_ELEMENT, "div");
+    eh_node_t *child = eh_node_create(EH_NODE_ELEMENT, "p");
+    eh_node_t *text = eh_node_create(EH_NODE_TEXT, NULL);
+
+    check(
+        root && child && text,
+        "Clone test node creation"
+    );
+
+    if (!root || !child || !text) {
+        eh_node_destroy(root);
+        eh_node_destroy(child);
+        eh_node_destroy(text);
+        return;
+    }
+
+    eh_node_set_attribute(root, "id", "original");
+    eh_node_set_attribute(child, "class", "message");
+    eh_node_set_text(text, "Hello from EagleHTML");
+
+    eh_node_append_child(root, child);
+    eh_node_append_child(child, text);
+
+    eh_node_t *clone = eh_node_clone(root);
+
+    check(clone != NULL, "DOM cloning");
+
+    check(
+        clone && clone != root,
+        "Clone is a separate node"
+    );
+
+    check(
+        clone && clone->first_child &&
+        strcmp(clone->first_child->name, "p") == 0,
+        "Clone preserves child elements"
+    );
+
+    check(
+        clone && clone->first_child &&
+        clone->first_child->first_child &&
+        strcmp(
+            clone->first_child->first_child->text,
+            "Hello from EagleHTML"
+        ) == 0,
+        "Clone preserves text content"
+    );
+
+    check(
+        clone &&
+        strcmp(
+            eh_node_get_attribute(clone, "id"),
+            "original"
+        ) == 0,
+        "Clone preserves attributes"
+    );
+
+    eh_node_set_attribute(root, "id", "changed");
+
+    check(
+        clone &&
+        strcmp(
+            eh_node_get_attribute(clone, "id"),
+            "original"
+        ) == 0,
+        "Clone attributes are independent"
+    );
+
+    eh_node_destroy(root);
+    eh_node_destroy(clone);
+
+    check(
+        eh_node_clone(NULL) == NULL,
+        "NULL cloning handling"
+    );
+}
+
 int main(void) {
     const char *html =
         "<!DOCTYPE html>"
@@ -242,6 +320,7 @@ int main(void) {
 
     test_dom_queries();
     test_serialization();
+    test_cloning();
 
     printf("\nFailures: %d\n", failures);
 
